@@ -27,9 +27,9 @@ MAX_WINDOW = 14  # longest feature window (days)
 COLUMNS = ["userId", "time", "page", "sessionId", "level", "length",
            "song", "artist", "registration", "gender", "userAgent"]
 
-# pages we count (Cancel / Cancellation Confirmation are the churn itself -> never features)
+# pages we count in the last 14 days, with their feature name
+# (NextSong is counted separately as `songs_*`; Cancel / Cancellation Confirmation are the churn itself -> never features)
 PAGES = {
-    "NextSong": "songs",
     "Thumbs Up": "thumbs_up",
     "Thumbs Down": "thumbs_down",
     "Add to Playlist": "add_playlist",
@@ -51,7 +51,10 @@ PAGES = {
 
 # ----------------------------------------------------------------------------- loading
 def load_events(path, drop_anon=True):
-    """Read a parquet file with only the useful columns (text columns as category to save memory)."""
+    """Read a parquet file with only the useful columns (text columns as category to save memory).
+
+    Rows are sorted by user and time: `build_features` relies on this order.
+    """
     df = pq.read_table(path, columns=COLUMNS).to_pandas(strings_to_categorical=True)
     df["userId"] = df["userId"].astype(str)
     if drop_anon:
@@ -71,16 +74,15 @@ def make_labels(events, cutoff, horizon_days=HORIZON_DAYS, churn=None):
     if churn is None:
         churn = churn_times(events)
     users = pd.Index(events.loc[events["time"] < cutoff, "userId"].unique(), name="userId")
-    ct = churn.reindex(users)
-    users = users[~(ct < cutoff)]                    # drop users who already churned
-    ct = churn.reindex(users)
+    ct = churn.reindex(users)                        # churn time, NaT if the user never churned
+    ct = ct[~(ct < cutoff)]                          # drop users who already churned
     end = cutoff + pd.Timedelta(days=horizon_days)
-    label = ((ct >= cutoff) & (ct < end)).astype(int)
-    return pd.Series(label.values, index=users, name="label")
+    return ((ct >= cutoff) & (ct < end)).astype(int).rename("label")
 
 
 # ----------------------------------------------------------------------------- features
 def _window(events, cutoff, days):
+    """Events in the `days` days just before `cutoff`."""
     start = cutoff - pd.Timedelta(days=days)
     return events[(events["time"] >= start) & (events["time"] < cutoff)]
 
@@ -88,14 +90,13 @@ def _window(events, cutoff, days):
 def _activity(win, days):
     """Volume features for one window."""
     g = win.groupby("userId")
-    out = pd.DataFrame({
+    return pd.DataFrame({
         f"events_{days}d": g.size(),
         f"songs_{days}d": g["song"].count(),
         f"sessions_{days}d": g["sessionId"].nunique(),
         f"active_days_{days}d": win["time"].dt.floor("D").groupby(win["userId"]).nunique(),
         f"listen_hours_{days}d": g["length"].sum() / 3600,
     })
-    return out
 
 
 def build_features(events, cutoff, users=None):
@@ -108,7 +109,7 @@ def build_features(events, cutoff, users=None):
 
     # --- static user info (from all past events) -------------------------------------
     g_all = past.groupby("userId")
-    last = g_all.tail(1).set_index("userId")
+    last = g_all.tail(1).set_index("userId")         # each user's last event (events are sorted by time)
     feats["account_age_days"] = (cutoff - g_all["registration"].first()).dt.total_seconds() / 86400
     feats["is_male"] = (g_all["gender"].first().astype(str) == "M").astype(int)
     # level at the cutoff (a Submit row still shows the old level -> correct it)
@@ -130,29 +131,36 @@ def build_features(events, cutoff, users=None):
         feats = feats.join(_activity(_window(past, cutoff, d), d))
 
     # --- trend: last 7 days vs the 7 days before ----------------------------------------
-    prev = past[(past["time"] >= cutoff - pd.Timedelta(days=14)) & (past["time"] < cutoff - pd.Timedelta(days=7))]
+    prev = _window(past, cutoff - pd.Timedelta(days=7), 7)   # days 14 -> 7 before the cutoff
     feats = feats.join(prev.groupby("userId")["song"].count().rename("songs_prev7d"))
     feats = feats.fillna(0)
     feats["songs_trend"] = np.log1p(feats["songs_7d"]) - np.log1p(feats["songs_prev7d"])
 
     # --- behaviour in the last 14 days -------------------------------------------------
     w14 = _window(past, cutoff, MAX_WINDOW)
-    counts = (w14[w14["page"].isin(PAGES)]
+    # one column per page: how many times the user visited it (0 if never)
+    counts = (w14[w14["page"].isin(PAGES.keys())]
               .groupby(["userId", "page"], observed=True).size()
               .unstack(fill_value=0))
     counts.columns = counts.columns.astype(str)
-    counts = counts.rename(columns=PAGES)
-    counts = counts.reindex(columns=list(PAGES.values()), fill_value=0).drop(columns="songs")
-    counts.columns = [f"{c}_14d" for c in counts.columns]
+    counts = counts.reindex(columns=list(PAGES), fill_value=0)
+    counts.columns = [f"{PAGES[p]}_14d" for p in counts.columns]
     feats = feats.join(counts).fillna(0)
 
+    # rates
+    # - per song: divide by (songs + 1). The +1 smooths users with very few songs (e.g. 1 song + 1 ad would give
+    #   ads_per_song = 1.0, an extreme value that is mostly noise). Tested: "+1" CV AUC 0.7263 vs "min 1" 0.7225.
+    # - per session: divide by the real number of sessions (min 1). Sessions are often only 1-3, so "+1" would
+    #   distort a lot (1 session of 40 songs -> 20 songs/session).
     songs = feats["songs_14d"]
+    per_session = feats["sessions_14d"].clip(lower=1)
     feats["thumbs_up_per_song"] = feats["thumbs_up_14d"] / (songs + 1)
     feats["thumbs_down_per_song"] = feats["thumbs_down_14d"] / (songs + 1)
     feats["ads_per_song"] = feats["ads_14d"] / (songs + 1)
+    # share of likes among all thumbs; the +1 / +2 gives 0.5 (neutral) when the user gave no thumbs at all
     feats["like_ratio"] = (feats["thumbs_up_14d"] + 1) / (feats["thumbs_up_14d"] + feats["thumbs_down_14d"] + 2)
-    feats["errors_per_session"] = feats["errors_14d"] / (feats["sessions_14d"] + 1)
-    feats["songs_per_session"] = songs / (feats["sessions_14d"] + 1)
+    feats["errors_per_session"] = feats["errors_14d"] / per_session
+    feats["songs_per_session"] = songs / per_session
 
     # session duration (minutes) in the last 14 days
     s = w14.groupby(["userId", "sessionId"])["time"].agg(["min", "max"])
@@ -161,10 +169,10 @@ def build_features(events, cutoff, users=None):
 
     # --- music taste / diversity in the last 14 days -----------------------------------
     w_songs = w14[w14["page"] == "NextSong"]
-    gs = w_songs.groupby("userId")
     feats = feats.join(pd.DataFrame({
-        "distinct_songs_14d": gs["song"].nunique(),
-        "distinct_artists_14d": gs["artist"].nunique(),
+        # a song = (artist, title): different songs can share a title
+        "distinct_songs_14d": w_songs.drop_duplicates(["userId", "artist", "song"]).groupby("userId").size(),
+        "distinct_artists_14d": w_songs.groupby("userId")["artist"].nunique(),
     })).fillna(0)
     feats["song_diversity"] = feats["distinct_songs_14d"] / (songs + 1)
     feats["artist_diversity"] = feats["distinct_artists_14d"] / (songs + 1)
@@ -193,6 +201,7 @@ def build_train_set(events, cutoffs):
 
 
 def build_test_set(events, cutoff=TEST_CUTOFF):
+    """Features of every test user at the real cutoff (no label)."""
     X = build_features(events, cutoff)
     X["cutoff"] = pd.Timestamp(cutoff)
     return X.reset_index()
