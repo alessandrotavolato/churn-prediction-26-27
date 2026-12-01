@@ -25,6 +25,11 @@ example_submission.csv
 
 More notebooks to come: baselines, models & tuning, final submission.
 
+## Planned experiments (to check our design choices with cross-validation)
+- [ ] Feature window length: 7 / 14 / 21 / 28 days (currently 14)
+- [ ] Number / spacing of cutoffs: 1 (only 11-10) / 3 / 7 / ~13 (currently 7, every 4 days); weighting recent cutoffs more
+- [ ] Train/test shift: rate features vs volume features, share of predicted churners on test, adversarial validation
+
 ## Environment
 Python 3.12 with `pandas`, `pyarrow`, `numpy`, `scipy`, `matplotlib`, `seaborn`, `scikit-learn`.
 
