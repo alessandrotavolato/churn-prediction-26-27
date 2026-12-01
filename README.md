@@ -25,10 +25,48 @@ example_submission.csv
 
 More notebooks to come: baselines, models & tuning, final submission.
 
-## Planned experiments (to check our design choices with cross-validation)
-- [ ] Feature window length: 7 / 14 / 21 / 28 days (currently 14)
-- [ ] Number / spacing of cutoffs: 1 (only 11-10) / 3 / 7 / ~13 (currently 7, every 4 days); weighting recent cutoffs more
-- [ ] Train/test shift: rate features vs volume features, share of predicted churners on test, adversarial validation
+## Roadmap
+**1. Explore the data** (`01_data_exploration`)
+- [x] Columns explained, activity over time, churn statistics, churners vs non-churners
+
+**2. Build the dataset** (`src/features.py`, `02_build_dataset`)
+- [x] Snapshots at 7 cutoffs + labels (churn in the next 10 days)
+- [x] 51 features over fixed 3 / 7 / 14-day windows, leakage check, first look (univariate AUC)
+
+**3. Baselines** (`03_baselines`)
+- [ ] Validation setup: cross-validation split by user + hold-out (15% of users, cutoff 11-10)
+- [ ] One `evaluate()` function (balanced accuracy + AUC) and a results table
+- [ ] Simple rules to beat ("all 0", "recently active → 1")
+- [ ] Logistic regression with class weights
+- [ ] Tune the 0/1 threshold for balanced accuracy
+- [ ] First Kaggle submission (anonymous id `1261737` → 0)
+
+**4. Compare models** (`04_models`)
+- [ ] Random forest, LightGBM, XGBoost / CatBoost (each lightly tuned)
+- [ ] Optional: small neural net, TabPFN, GRU on daily activity sequences
+- [ ] Compare in the results table (AUC + balanced accuracy)
+
+**5. Improve the features** (loop with step 4, on the best 1–2 model families)
+- [ ] Feature importance: which features matter, which don't
+- [ ] Remove weak features / add new ideas; model-specific preprocessing (e.g. log + scaling for logistic regression)
+- [ ] Experiment: feature window length 7 / 14 / 21 / 28 days (currently 14)
+- [ ] Experiment: number / spacing of cutoffs 1 (only 11-10) / 3 / 7 / ~13 (currently 7, every 4 days); weight recent cutoffs more
+- [ ] Train/test shift: adversarial validation, share of predicted churners on test, row weighting
+- [ ] Re-check the model ranking with the final features
+
+**6. Tune the best model**
+- [ ] Hyperparameter search on the best 1–2 models
+- [ ] Final threshold on out-of-fold predictions
+- [ ] Optional: ensemble of the top models
+
+**7. Final submission** (`05_final_submission`)
+- [ ] One honest check on the hold-out
+- [ ] Retrain on all of train, predict test, submit to Kaggle
+
+**8. Report & defense**
+- [ ] Report: method, results table, key plots, AI-use disclosure
+- [ ] Slides + be able to explain every method
+- [ ] Regular commits throughout
 
 ## Environment
 Python 3.12 with `pandas`, `pyarrow`, `numpy`, `scipy`, `matplotlib`, `seaborn`, `scikit-learn`.
