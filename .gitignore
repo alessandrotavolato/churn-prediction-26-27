@@ -1,0 +1,14 @@
+# Kaggle data (too large for GitHub, download it from Kaggle)
+*.parquet
+data/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.env
+
+# OS / editors
+.DS_Store
+.vscode/
