@@ -12,3 +12,6 @@ __pycache__/
 # OS / editors
 .DS_Store
 .vscode/
+
+# CatBoost training logs
+catboost_info/
