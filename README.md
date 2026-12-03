@@ -57,25 +57,30 @@ More notebooks to come: tuning, final submission.
 
 **5. Improve the features** (`05_features`)
 - [x] 5a. Train/test shift: mild (adversarial AUC 0.59), test users more active; CV time-overlap optimism only ~0.003;
-  two Kaggle submissions (threshold A = CV, B = adjusted for the shift) to decide
-- [x] Discovery: "Cancel" only follows Downgrade / ads / Settings / Thumbs Down, each visit with a fixed small chance
+  Kaggle: threshold A (CV) 0.690, B (adjusted for the shift) 0.698 → difference within noise, keep both for the final
+- [x] 5b. Discovery: "Cancel" only follows Downgrade / ads / Settings / Thumbs Down, each visit with a fixed small chance
 - [x] 5c. New features: expected cancels per day ("cancel risk") + user habits over the whole history → +0.025 AUC
-- [x] 5b. Feature importance: permutation importance + SHAP (whole-history features dominate)
-- [x] 5d. Window 7 / 14 / 21 / 28 days: irrelevant once history features exist → keep 14
-- [x] 5e. Cutoffs 1 / 3 / 7 / 13 / 25, recency weighting → 13 cutoffs every 2 days, no weighting
-- [x] 5f. Feature selection: 24 features (better than 89)
-- [x] 5g. Model ranking: XGBoost ≈ CatBoost best, logistic regression now close behind
+- [x] 5d. Feature importance: permutation importance (whole-history features dominate, 31 of 89 useless)
+- [x] 5e. Window 7 / 14 / 21 / 28 days: irrelevant once history features exist → keep 14
+- [x] 5f. Cutoffs 1 / 3 / 7 / 13 / 25, recency weighting → 13 cutoffs every 2 days, no weighting
+- [x] 5g. Feature selection: 24 features (better than 89)
+- [x] 5h. Final dataset, total gain, model ranking (XGBoost ≈ CatBoost best, logistic regression close behind), SHAP
+- [x] 5i. Drop-one re-check (remove each feature, retrain), group check, add-one-back with fake "shadow" features:
+  nothing to remove or add (fake features "help" as much as the removed real ones) → **22 final features, frozen**
+  (no more selection rounds; only the hold-out can reopen it)
 - Result (same validation rows): AUC 0.725 → **0.765**, balanced accuracy 0.673 → **0.706**
 
 **6. Tune the best models** (`06_tuning`)
 - [ ] Large hyperparameter search (Optuna, hundreds of trials) on XGBoost / CatBoost / HistGB / LightGBM,
   scored with repeated CV (several seeds) to reduce noise
 - [ ] Ensembles: average of the top models, + a different model (logistic regression); stacking
-- [ ] Final threshold on out-of-fold predictions
+- [ ] Ensemble candidate with its own features: L1 (Lasso) logistic regression on all features (selects its own
+  features inside training, no new manual selection round)
+- [ ] Final thresholds: A = best on out-of-fold scores (averaged over several CV splits), B = A adjusted for the shift
 
 **7. Final submission** (`07_final_submission`)
 - [ ] One honest check on the hold-out
-- [ ] Retrain on all of train, predict test, submit to Kaggle
+- [ ] Retrain on all of train, predict test, submit to Kaggle; select one A and one B submission as the 2 final ones
 
 **8. Report & defense**
 - [ ] Report: method, results table, key plots, AI-use disclosure
