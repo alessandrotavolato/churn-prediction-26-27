@@ -44,11 +44,15 @@ More notebooks to come: baselines, models & tuning, final submission.
 **4. Compare models** (`04_models`)
 - [ ] Random forest, LightGBM, XGBoost / CatBoost (each lightly tuned)
 - [ ] Optional: small neural net, TabPFN, GRU on daily activity sequences
+- [ ] Each model gets its own preprocessing (log + scaling for logistic regression / kNN / neural nets, raw values for trees)
+- [ ] Small feature-set grid for every model: all 51 / top ~20 / only 14-day features / without rates
+  (do some models prefer different features?)
 - [ ] Compare in the results table (AUC + balanced accuracy)
 
-**5. Improve the features** (loop with step 4, on the best 1–2 model families)
-- [ ] Feature importance: which features matter, which don't
-- [ ] Remove weak features / add new ideas; model-specific preprocessing (e.g. log + scaling for logistic regression)
+**5. Improve the features** (loop with step 4, on the best 2–3 model families, not only the winner)
+- [ ] Feature importance per model: permutation importance (any model), SHAP values (trees),
+  coefficients (logistic regression) – what matters *in combination*, not only alone
+- [ ] Remove weak features / add new ideas
 - [ ] Experiment: feature window length 7 / 14 / 21 / 28 days (currently 14)
 - [ ] Experiment: number / spacing of cutoffs 1 (only 11-10) / 3 / 7 / ~13 (currently 7, every 4 days); weight recent cutoffs more
 - [ ] Train/test shift: adversarial validation, share of predicted churners on test, row weighting
