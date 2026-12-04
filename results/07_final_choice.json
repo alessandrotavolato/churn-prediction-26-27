@@ -1,0 +1,15 @@
+{
+ "model": "LightGBM (tuned on balanced accuracy, nb 06 section 7c, trial 115)",
+ "params": {
+  "num_leaves": 6,
+  "learning_rate": 0.010279491716017341,
+  "n_estimators": 1521,
+  "min_child_samples": 10,
+  "subsample": 0.6182459019324459,
+  "colsample_bytree": 0.9101805687797855,
+  "reg_lambda": 29.8208682826232,
+  "reg_alpha": 0.010246141209563273
+ },
+ "threshold_A": 0.0480238400685529,
+ "threshold_B": 0.062492927133609384
+}
