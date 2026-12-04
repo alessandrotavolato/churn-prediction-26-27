@@ -82,6 +82,10 @@ More notebooks to come: final submission.
   (+0.004 vs notebook 05), balanced accuracy ≈ 0.698
 - [x] Check (5 new splits): the AUC gain of tuning/ensembling does **not** show up measurably in balanced accuracy
   (+0.0002, a tie) → all good boosting models are tied on our metric at ≈ 0.696; final model decided in step 7
+- [x] Experiment: tuning directly on balanced accuracy (Optuna, honest threshold, XGBoost + LightGBM), selected on
+  3 new splits and judged on 5 untouched ones → **same** balanced accuracy as AUC tuning (+0.0002). Surprise: the
+  ensemble is slightly *worse* in balanced accuracy than single tuned models (≈ 0.6964 vs 0.6969 over 10 splits)
+  → final-model candidate for step 7: tuned single LightGBM
 - [x] Final thresholds: A = 0.0558 (median over 3 CV splits), B = 0.0698 (A × test/validation average score);
   files `submissions/06_threshold_A.csv` / `_B.csv` — Kaggle public A 0.690, B 0.689 (same as step 5 within noise)
 
