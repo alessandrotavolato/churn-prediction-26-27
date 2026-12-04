@@ -1,0 +1,13 @@
+{
+ "final_models": [
+  "XGBoost",
+  "CatBoost",
+  "Lasso"
+ ],
+ "best_C": {
+  "Lasso (all 89)": 0.1,
+  "logistic regression (22)": 1.0
+ },
+ "threshold_A": 0.05576807177965539,
+ "threshold_B": 0.0697899977906578
+}
