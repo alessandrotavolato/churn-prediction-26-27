@@ -80,8 +80,10 @@ More notebooks to come: final submission.
   (0.755) but the most *different* model, so it helps the average
 - [x] Final model: **XGBoost + CatBoost + Lasso** (simplest within 0.0005 of the best): CV AUC **0.7635**
   (+0.004 vs notebook 05), balanced accuracy ≈ 0.698
+- [x] Check (5 new splits): the AUC gain of tuning/ensembling does **not** show up measurably in balanced accuracy
+  (+0.0002, a tie) → all good boosting models are tied on our metric at ≈ 0.696; final model decided in step 7
 - [x] Final thresholds: A = 0.0558 (median over 3 CV splits), B = 0.0698 (A × test/validation average score);
-  files `submissions/06_threshold_A.csv` / `_B.csv`
+  files `submissions/06_threshold_A.csv` / `_B.csv` — Kaggle public A 0.690, B 0.689 (same as step 5 within noise)
 
 **7. Final submission** (`07_final_submission`)
 - [ ] One honest check on the hold-out
