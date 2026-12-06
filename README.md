@@ -23,7 +23,7 @@ example_submission.csv
 | `03_baselines.ipynb` | Validation setup (hold-out + CV by user), balanced accuracy & threshold, simple rules, logistic regression, first submission |
 | `04_models.ipynb` | Model comparison: 9 model families, light tuning, feature-set grid, paired fold-by-fold comparison |
 | `05_features.ipynb` | Feature improvement: train/test shift, cancel mechanism, new features, importance & SHAP, window / cutoff experiments, selection |
-| `06_tuning.ipynb` | Tuning: Optuna search (AUC) for XGBoost / LightGBM / CatBoost, logistic & Lasso (C), final comparison on balanced accuracy → final model |
+| `06_tuning.ipynb` | Tuning: Optuna search (AUC) for XGBoost / LightGBM / CatBoost, logistic & Lasso (C), balanced-accuracy search, final comparison on balanced accuracy → final model |
 | `07_final_submission.ipynb` | Final model, one hold-out check, thresholds A/B on all data, final Kaggle files, project summary |
 | `08_bias_variance.ipynb` | Our choices through the bias–variance lens: depth curve, number of trees, learning curve |
 | `src/features.py` | Shared code: loading, labels, feature engineering (`build_features`, cancel-risk & history features), train/test set builders |
@@ -77,26 +77,26 @@ example_submission.csv
 - [x] Large hyperparameter search on **AUC** (Optuna, ~580 trials over 4.5 h, wide ranges, pruning) on XGBoost /
   LightGBM / CatBoost; edge test of the ranges; plots of the validation score vs each setting
 - [x] Logistic regression and Lasso (all 89 features): penalty C tuned on a grid
-- [x] Final comparison of the 5 tuned models on **balanced accuracy** (5 new CV splits, honest threshold): tuned
-  XGBoost 0.6966 ≈ LightGBM 0.6966 > CatBoost 0.6956 ≫ linear models ≈ 0.690 → **final model: tuned XGBoost**
-  (+0.0006 vs the hand-picked XGBoost of notebook 05)
-- [x] Side check: tuning directly on balanced accuracy gives about the same result (+0.0002 / +0.001)
+- [x] Second search directly on **balanced accuracy** (honest threshold, 2 CV splits) for XGBoost and LightGBM
+- [x] Final comparison of the 7 tuned models on **balanced accuracy** (5 new CV splits, honest threshold):
+  **LightGBM tuned on balanced accuracy 0.6976** > XGBoost (BA-tuned) 0.6969 > XGBoost / LightGBM (AUC-tuned) 0.6966
+  > CatBoost 0.6956 ≫ linear models ≈ 0.690 → final model; +0.0016 vs the hand-picked XGBoost of notebook 05
 - [x] Also tried, not kept: an ensemble (better AUC, not better balanced accuracy); its files
   `submissions/06_threshold_A/B.csv` scored 0.690 / 0.689 on Kaggle
 
 **7. Final submission** (`07_final_submission`)
-- [x] Final model fixed **before** the hold-out: tuned XGBoost (notebook 06, section 6)
-- [x] One honest check on the hold-out: balanced accuracy **0.718** (AUC 0.764; CV predicted 0.698) → no overfitting
-- [x] Threshold B assumption checked: scores rank correctly, run ≈ 17% high in the most recent period → mild support
+- [x] Final model fixed **before** the hold-out: LightGBM tuned on balanced accuracy (notebook 06, section 7)
+- [x] One honest check on the hold-out: balanced accuracy **0.721** (AUC 0.768; CV predicted 0.699) → no overfitting
+- [x] Threshold B assumption checked: scores rank correctly, run ≈ 16% high in the most recent period → mild support
   for a higher threshold; keep both A and B
-- [x] Retrain on all training data; thresholds A = 0.049 (47% of test flagged), B = 0.063 (36%);
+- [x] Retrain on all training data; thresholds A = 0.051 (44% of test flagged), B = 0.066 (34%);
   files `submissions/07_final_threshold_A.csv` / `_B.csv`, checked (ids, order, 0/1, anonymous id = 0)
 - [ ] Upload both files to Kaggle and select them as the 2 final submissions
-  (earlier version with a LightGBM final model: public A 0.698, B 0.692)
+  (earlier version of the final model: public A 0.698, B 0.692)
 
 **8. Report & defense**
 - [x] Bias–variance analysis (`08_bias_variance`): validation AUC peaks at depth 3 (deeper trees: train → 0.997,
-  validation falls → variance); learning curve of the final XGBoost almost flat at 100% of the data → remaining error is mostly
+  validation falls → variance); learning curve of the final LightGBM almost flat at 100% of the data → remaining error is mostly
   approximation + irreducible, not too little data
 - [ ] Report: method, results table, key plots, AI-use disclosure
 - [ ] Slides + be able to explain every method
