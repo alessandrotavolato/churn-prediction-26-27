@@ -99,7 +99,8 @@ example_submission.csv
   for a higher threshold; keep both A and B
 - [x] Retrain on all training data; thresholds A = 0.048 (46% of test flagged), B = 0.0625 (36%);
   files `submissions/07_final_threshold_A.csv` / `_B.csv`, checked (ids, order, 0/1, anonymous id = 0)
-- [ ] Upload both and select them as the 2 final Kaggle submissions
+- [x] Uploaded and selected as the 2 final Kaggle submissions: public A **0.698**, B **0.692** (within noise of each
+  other and of CV / hold-out)
 
 **8. Report & defense**
 - [x] Bias–variance analysis (`08_bias_variance`): validation AUC peaks at depth 3 (deeper trees: train → 0.997,
