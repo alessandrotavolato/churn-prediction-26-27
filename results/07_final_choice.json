@@ -1,15 +1,16 @@
 {
- "model": "LightGBM (tuned on balanced accuracy, nb 06 section 7c, trial 115)",
+ "model": "XGBoost",
  "params": {
-  "num_leaves": 6,
-  "learning_rate": 0.010279491716017341,
-  "n_estimators": 1521,
-  "min_child_samples": 10,
-  "subsample": 0.6182459019324459,
-  "colsample_bytree": 0.9101805687797855,
-  "reg_lambda": 29.8208682826232,
-  "reg_alpha": 0.010246141209563273
+  "max_depth": 3,
+  "learning_rate": 0.005031022463931786,
+  "n_estimators": 2215,
+  "min_child_weight": 3.509961402808457,
+  "subsample": 0.41964865561075576,
+  "colsample_bytree": 0.7820235841031764,
+  "reg_lambda": 0.005411487296024503,
+  "reg_alpha": 0.09585881362310165,
+  "gamma": 4.5541232441023425
  },
- "threshold_A": 0.0480238400685529,
- "threshold_B": 0.062492927133609384
+ "threshold_A": 0.04898148402571678,
+ "threshold_B": 0.06333632302561645
 }

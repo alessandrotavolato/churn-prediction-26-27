@@ -1,6 +1,7 @@
 # Kaggle data (too large for GitHub, download it from Kaggle)
 *.parquet
-data/
+data/*
+!data/optuna_06.db
 
 # Python / Jupyter
 __pycache__/

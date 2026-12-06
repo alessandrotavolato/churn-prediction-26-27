@@ -1,13 +1,16 @@
 {
- "final_models": [
-  "XGBoost",
-  "CatBoost",
-  "Lasso"
- ],
- "best_C": {
-  "Lasso (all 89)": 0.1,
-  "logistic regression (22)": 1.0
+ "final_model": "XGBoost",
+ "params": {
+  "max_depth": 3,
+  "learning_rate": 0.005031022463931786,
+  "n_estimators": 2215,
+  "min_child_weight": 3.509961402808457,
+  "subsample": 0.41964865561075576,
+  "colsample_bytree": 0.7820235841031764,
+  "reg_lambda": 0.005411487296024503,
+  "reg_alpha": 0.09585881362310165,
+  "gamma": 4.5541232441023425
  },
- "threshold_A": 0.05576807177965539,
- "threshold_B": 0.0697899977906578
+ "cv_bal_acc_honest": 0.696625221352541,
+ "cv_auc": 0.7608618809427414
 }

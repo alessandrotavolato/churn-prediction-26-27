@@ -1,31 +1,31 @@
 {
  "XGBoost": {
   "max_depth": 3,
-  "learning_rate": 0.005421804893929502,
-  "n_estimators": 2272,
-  "min_child_weight": 2.9275281268419526,
-  "subsample": 0.4348413123481711,
-  "colsample_bytree": 0.7747233244579987,
-  "reg_lambda": 0.005207815813537982,
-  "reg_alpha": 0.013758537302441939,
-  "gamma": 4.643305155073444
+  "learning_rate": 0.005031022463931786,
+  "n_estimators": 2215,
+  "min_child_weight": 3.509961402808457,
+  "subsample": 0.41964865561075576,
+  "colsample_bytree": 0.7820235841031764,
+  "reg_lambda": 0.005411487296024503,
+  "reg_alpha": 0.09585881362310165,
+  "gamma": 4.5541232441023425
  },
  "LightGBM": {
   "num_leaves": 6,
-  "learning_rate": 0.008921962899550785,
-  "n_estimators": 1588,
-  "min_child_samples": 25,
-  "subsample": 0.7932107027533575,
-  "colsample_bytree": 0.47846920551582134,
-  "reg_lambda": 22.691485177083052,
-  "reg_alpha": 0.028747727374512737
+  "learning_rate": 0.010701919023069177,
+  "n_estimators": 1538,
+  "min_child_samples": 21,
+  "subsample": 0.8225089453110187,
+  "colsample_bytree": 0.489494832452463,
+  "reg_lambda": 26.70886932846463,
+  "reg_alpha": 0.15110252328944257
  },
  "CatBoost": {
   "depth": 7,
-  "learning_rate": 0.012654626344173102,
-  "iterations": 989,
-  "l2_leaf_reg": 36.35635226123389,
-  "random_strength": 1.59535433672502,
-  "bagging_temperature": 0.9493518642319605
+  "learning_rate": 0.012099931398364029,
+  "iterations": 1094,
+  "l2_leaf_reg": 28.598468583496565,
+  "random_strength": 1.250319969149872,
+  "bagging_temperature": 0.9833609176703992
  }
 }
