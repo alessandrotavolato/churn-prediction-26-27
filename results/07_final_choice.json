@@ -1,5 +1,5 @@
 {
- "model": "LightGBM (tuned on balanced accuracy)",
+ "model": "LightGBM",
  "params": {
   "num_leaves": 5,
   "learning_rate": 0.010815464558519899,

@@ -1,5 +1,5 @@
 {
- "final_model": "LightGBM (tuned on balanced accuracy)",
+ "final_model": "LightGBM",
  "model_type": "LightGBM",
  "params": {
   "num_leaves": 5,
