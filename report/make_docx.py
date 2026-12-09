@@ -255,8 +255,7 @@ P("We work with the activity logs of a music-streaming app between 1 October and
   "users. Both cover the same dates but contain different users. A user churns when they reach the page “Cancellation "
   "Confirmation”, after which they have no further activity. For every test user still subscribed on 20 November, we "
   "must predict whether they cancel within the next 10 days. Predictions are scored with balanced accuracy, the "
-  "average of the share of churners and the share of non-churners correctly identified. Since only about 5% of users "
-  "churn, predicting that nobody churns would give 95% ordinary accuracy but only 0.5 balanced accuracy.")
+  "average of the share of churners and the share of non-churners correctly identified.")
 
 P("Our approach followed six steps, which structure the rest of this report. First, we explored the data to "
   "understand its content, its missing values and how churners behave (Section 2). Second, since the training data "
