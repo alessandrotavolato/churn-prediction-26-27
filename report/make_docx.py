@@ -288,13 +288,13 @@ table(["column", "missing in train", "missing in test", "reason"],
       [["song, artist, length", "18.3%", "30.3%", "event is not a song"],
        ["gender, names, location, device", "0%", "14.9%", "logged-out events of the anonymous visitor id"]],
       [5.0, 3.0, 3.0, 6.0], num_cols=(1, 2), caption="Missing values", size=9.5)
-figures([("churn_per_day.png", "Cancellations per day in the training data"),
+P("Among users still subscribed at a given date, between 4.3% and 5.8% cancel in the following 10 days, so positives "
+  "represent about 5% of cases.")
+figures([("text", [("p", "Churners also behave differently (Figure 1). They visit the Downgrade page, give thumbs down, "
+                    "receive advertisements and open the settings more often, and give fewer thumbs up. These pages "
+                    "come back in Section 3.4, where they turn out to be the only ones that lead to a cancellation.")]),
          ("page_ratio.png", "Share of each page in churners' activity divided by its share in non-churners' activity")],
-        widths=[9, 8])
-P("About 100 users cancel per weekday and 50 per weekend day (Figure 1). Among users still subscribed at a given date, "
-  "between 4.3% and 5.8% cancel in the following 10 days, so positives represent about 5% of cases. Churners also "
-  "behave differently (Figure 2). They visit the Downgrade page, give thumbs down, receive advertisements and open the "
-  "settings more often, and give fewer thumbs up.")
+        widths=[8.2, 8.8])
 
 # ====================================================================== 3
 H("3. Methodology")
@@ -303,7 +303,7 @@ P("The labels concern the 10 days after 20 November, but the training data also 
   "user has this label. We therefore recreated the task at earlier dates, called cutoffs. At each cutoff, we keep the "
   "users still subscribed, compute their features from events before the cutoff only, and label them 1 if they cancel "
   "within the next 10 days. Stacking cutoffs provides more churners to learn from. We first used 7 cutoffs and finally "
-  "13, every two days from 17 October to 10 November (Figure 3). The same user can therefore appear in up to 13 rows.")
+  "13, every two days from 17 October to 10 November (Figure 2). The same user can therefore appear in up to 13 rows.")
 figure("snapshot_timeline.png", "Construction of the training rows, showing three of the 13 cutoffs and the test situation",
        width=15)
 P("With the 13 cutoffs, the final training set has 200,701 rows from 17,221 users, of which 5.0% are churners. The "
@@ -335,7 +335,7 @@ P("We first set aside 15% of the users still subscribed on 10 November (2,292 us
 H("3.3 Choice of Model Family", 2)
 P("Before working on features and tuning, we wanted to know which types of models generally "
   "perform well on this problem, so that later work could focus on them. We compared nine types, each "
-  "with two or three settings, on four versions of the feature set (Figure 4). Gradient-boosted trees "
+  "with two or three settings, on four versions of the feature set (Figure 3). Gradient-boosted trees "
   "(XGBoost, CatBoost, HistGradientBoosting and LightGBM) generally performed best, followed by random "
   "forests, logistic regression, a neural network and k-nearest neighbours. Trees capture "
   "interactions between features, for example a paid user who also gives many thumbs down, without "
@@ -356,7 +356,7 @@ P("This step produced the largest improvement. With the same XGBoost model and t
 figures([("text", [("p", "Looking at the page visited just before each cancellation revealed a clear pattern. A "
                     "cancellation only ever follows four pages, namely Downgrade, Roll Advert (an advertisement), Settings and "
                     "Thumbs Down. Each visit to one of them has a small chance of leading to a cancellation, which "
-                    "depends on the page and on the subscription level (Figure 5). The more often a user visits these "
+                    "depends on the page and on the subscription level (Figure 4). The more often a user visits these "
                     "pages, the higher their risk. This also explains why paid users churn more, as only they see the "
                     "Downgrade page.")]),
          ("cancel_chance.png", "Share of visits immediately followed by a cancellation")], widths=[8.6, 8.4])
@@ -381,7 +381,7 @@ P("We tuned XGBoost, LightGBM and CatBoost with Optuna, a library that chooses n
   "AUC, and a second one, for XGBoost and LightGBM, directly on balanced accuracy. For logistic regression and Lasso we "
   "tuned the penalty strength.")
 figures([("text", [("p", "All tuned models were then compared on balanced accuracy, on five new validation splits "
-                    f"(Figure 6). LightGBM from the balanced-accuracy search obtained the best average ({final_ba:.4f}) "
+                    f"(Figure 5). LightGBM from the balanced-accuracy search obtained the best average ({final_ba:.4f}) "
                     "and became our final model. The boosting models are close to each other, while the linear models "
                     "are clearly behind. Tuning added only 0.0016 compared with the hand-picked XGBoost of Section 3.4. "
                     "The final model uses 1,768 trees with five leaves each, a learning rate of 0.011, 69% of the rows "
@@ -395,8 +395,8 @@ P(f"The hold-out set was scored once, after the final model had been chosen. The
   f"{ho['hold-out bal_acc']:.3f} and an AUC of {ho['hold-out AUC']:.3f}, identifying {ho['churners caught']:.0%} of "
   f"churners and correctly leaving {ho['stayers correct']:.0%} of non-churners alone. This is in line with "
   f"cross-validation ({ho['CV bal_acc (dev)']:.3f}), so the model generalises to new users. Churners receive clearly "
-  "higher scores, although the two groups overlap (Figure 7). The model relies most on the share of activity spent as a "
-  "paid user, the smoothed cancellation risk and the number of advertisements per song (Figure 8), all built in "
+  "higher scores, although the two groups overlap (Figure 6). The model relies most on the share of activity spent as a "
+  "paid user, the smoothed cancellation risk and the number of advertisements per song (Figure 7), all built in "
   "Section 3.4.")
 figures([("final_scores.png", "Predicted probabilities of churners and non-churners (out-of-fold)"),
          ("importance.png", "Permutation importance of the ten most important features")], widths=[9, 8])

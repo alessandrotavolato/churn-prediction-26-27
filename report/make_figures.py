@@ -34,17 +34,6 @@ def save(fig, name):
     print("saved", name)
 
 # ---------------------------------------------------------------- EDA
-def churn_per_day():
-    t = train()
-    churn = t.loc[t["page"] == "Cancellation Confirmation"].groupby("userId")["time"].min()
-    per_day = churn.dt.floor("D").value_counts().sort_index()
-    fig, ax = plt.subplots(figsize=(5.2, 2.4))
-    ax.plot(per_day.index, per_day.values, color=BLUE, lw=1.6, marker="o", ms=2.5)
-    ax.set_ylim(0, None)
-    ax.set_ylabel("users cancelling")
-    ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=0))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
-    save(fig, "churn_per_day")
 
 def page_ratio():
     t = train()
@@ -187,7 +176,7 @@ def importance():
     ax.tick_params(axis="y", length=0); ax.grid(axis="y", visible=False)
     save(fig, "importance")
 
-ALL = [churn_per_day, page_ratio, snapshot_timeline, model_heatmap, cancel_chance, final_comparison, final_scores, importance]
+ALL = [page_ratio, snapshot_timeline, model_heatmap, cancel_chance, final_comparison, final_scores, importance]
 if __name__ == "__main__":
     names = sys.argv[1:]
     for f in ALL:
