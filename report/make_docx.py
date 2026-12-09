@@ -1,4 +1,4 @@
-"""Builds report/report.docx. Run from the repo root after make_figures.py: python report/make_docx.py
+"""Builds report/report_generated.docx (the base for the hand-edited Churn_Prediction_Report_draft_v1.docx, which it never overwrites). Run from the repo root after make_figures.py: python report/make_docx.py
 Needs python-docx (pip install python-docx). Inline markup in the text: **bold**, *italic*, `code`."""
 import re
 import pandas as pd
@@ -26,10 +26,10 @@ st.font.name, st.font.size, st.font.color.rgb = FONT, Pt(11), INK
 st.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
 for sty in ("List Bullet",):
     doc.styles[sty].font.name = FONT
-st.paragraph_format.space_after = Pt(4)
-st.paragraph_format.line_spacing = 1.08
+st.paragraph_format.space_after = Pt(6)
+st.paragraph_format.line_spacing = 1.0
 st.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY      # text straight on both sides
-for name, size, before in [("Title", 20, 0), ("Heading 1", 14, 12), ("Heading 2", 11.5, 8)]:
+for name, size, before in [("Title", 20, 0), ("Heading 1", 14, 9), ("Heading 2", 11.5, 6)]:
     s = doc.styles[name]
     s.font.name, s.font.size, s.font.bold, s.font.color.rgb = FONT, Pt(size), True, INK
     s.element.rPr.rFonts.set(qn("w:asciiTheme"), "") if False else None
@@ -123,6 +123,13 @@ def keep_rows_together(table):
                 p.paragraph_format.keep_with_next = True
 
 
+def spacer():
+    """Gap after a table or a figure block: same 6 pt as after a paragraph."""
+    q = doc.add_paragraph(); q.paragraph_format.space_after = Pt(0); q.paragraph_format.space_before = Pt(0)
+    q.paragraph_format.line_spacing = Pt(6)
+    r = q.add_run(); r.font.size = Pt(1)
+
+
 def table(header, rows, widths, mono=False, bold_last=False, num_cols=(), caption=None, size=9):
     """Styled like a pandas DataFrame in a notebook: bold index column, line under the header,
     light grey stripes on every other row, cells right-aligned."""
@@ -158,7 +165,7 @@ def table(header, rows, widths, mono=False, bold_last=False, num_cols=(), captio
             if i == 0 or j == 0:
                 r.bold = True
     keep_rows_together(t)
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    spacer()
     return t
 
 
@@ -183,21 +190,24 @@ def figures(items, widths=None):
             for kind, txt in it[1]:
                 if kind == "p":
                     q = p if first else c.add_paragraph()
-                    runs(q, txt); q.paragraph_format.space_after = Pt(4)
+                    runs(q, txt); q.paragraph_format.space_after = Pt(6)
                 else:
                     q = c.add_paragraph(style="List Bullet") if not first else p
                     if first: q.style = doc.styles["List Bullet"]
                     runs(q, txt); q.paragraph_format.space_after = Pt(2)
                 first = False
+    for c in t.rows[0].cells:                          # nothing below the last line of a cell
+        c.paragraphs[-1].paragraph_format.space_after = Pt(0)
     keep_rows_together(t)
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    spacer()
 
 
 def figure(img, caption, width=17):
     P(num("Figure", caption), size=9.5, color=INK, after=2, keep=True).alignment = WD_ALIGN_PARAGRAPH.LEFT
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(FIG + img, width=Cm(width))
-    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.space_after = Pt(0)
+    spacer()
 
 
 # ====================================================================== numbers read from results/
@@ -242,9 +252,10 @@ centered("Predicting Customer Churn of a Music-Streaming Service", 20, bold=True
 centered("Kaggle Challenge: Churn Prediction 26/27", 14, after=14)
 centered("December 2026", 15, bold=True, after=26)
 q = doc.add_paragraph(); q.alignment = WD_ALIGN_PARAGRAPH.CENTER
-q.add_run().add_picture(FIG + "cover_placeholder.png", width=Cm(15))
+q.add_run().add_picture(FIG + "cover.png", width=Cm(15))
 q.paragraph_format.space_after = Pt(120)
-for label, value in [("Course: ", "Data Science and AI for Business"),
+for label, value in [("Programme: ", "Data Science and AI for Business"),
+                     ("Course: ", "Python for Data Science"),
                      ("Authors: ", "Rita Najeddine, Alessandro Tavolato")]:
     q = doc.add_paragraph(); q.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = q.add_run(label); r.bold = True; r.font.size = Pt(12)
@@ -301,13 +312,13 @@ table(["column", "missing in train", "missing in test", "reason"],
       [["song, artist, length", "18.3%", "30.3%", "event is not a song"],
        ["gender, names, location, device", "0%", "14.9%", "logged-out events of the anonymous visitor id"]],
       [5.0, 3.0, 3.0, 6.0], num_cols=(1, 2), caption="Missing values", size=9.5)
-figures([("text", [("p", "Among users still subscribed at a given date, between 4.3% and 5.8% cancel in the following "
-                    "10 days, so positives represent about 5% of cases."),
-                   ("p", "Churners also behave differently (Figure 1). They visit the Downgrade page, give thumbs down, "
+P("Among users still subscribed at a given date, between 4.3% and 5.8% cancel in the following 10 days, so "
+  "positives represent about 5% of cases.")
+figures([("text", [("p", "Churners also behave differently (Figure 1). They visit the Downgrade page, give thumbs down, "
                     "receive advertisements and open the settings more often, and give fewer thumbs up. These pages "
                     "come back in Section 3.4, where they turn out to be the only ones that lead to a cancellation.")]),
          ("page_ratio.png", "Share of each page in churners' activity divided by its share in non-churners' activity")],
-        widths=[8.2, 8.8])
+        widths=[8.0, 9.0])
 
 # ====================================================================== 3
 H("3. Methodology")
@@ -318,7 +329,7 @@ P("The labels concern the 10 days after 20 November, but the training data also 
   "within the next 10 days. Stacking cutoffs provides more churners to learn from. We first used 7 cutoffs and finally "
   "13, every two days from 17 October to 10 November (Figure 2). The same user can therefore appear in up to 13 rows.")
 figure("snapshot_timeline.png", "Construction of the training rows, showing three of the 13 cutoffs and the test situation",
-       width=15)
+       width=13.5)
 P("With the 13 cutoffs, the final training set has 200,701 rows from 17,221 users, of which 5.0% are churners. The "
   "test set has one row per user at 20 November (2,903 users). A first version had 51 features describing recent activity, namely counts of events, songs, sessions and "
   "active days over 3, 7 and 14 days, visits to each page, rates per song (thumbs up, thumbs down, advertisements), days "
@@ -358,34 +369,47 @@ P("Before working on features and tuning, we wanted to know which types of model
   "with all 51, so the shorter windows added little. Removing the rates hurt, and the top 20 was "
   "clearly worse, as these were mostly near-duplicate activity counts. The best, XGBoost, reached a balanced accuracy of 0.678 in cross-validation "
   "and a public Kaggle score of 0.651.")
-figure("model_heatmap.png", "Cross-validated AUC of nine models on four feature sets", width=10)
+figure("model_heatmap.png", "Cross-validated AUC of nine models on four feature sets", width=12)
 
 H("3.4 Feature Engineering and Selection", 2)
-P("This step produced the largest improvement. With the same XGBoost model and the same validation users, it raised "
-  "the AUC from 0.725 to 0.765 and balanced accuracy from 0.673 to 0.706, and the public Kaggle score from 0.651 to "
-  "0.690. Testing every combination of features was impossible, as 89 candidate features give 2^89^ subsets, and trying "
-  "many of them on the same validation data would select some by luck. Instead, we first studied how a cancellation "
-  "happens, then ranked the features by importance, and finally checked every removal on new validation splits.")
-figures([("text", [("p", "Looking at the page visited just before each cancellation revealed a clear pattern. A "
-                    "cancellation only ever follows four pages, namely Downgrade, Roll Advert (an advertisement), Settings and "
-                    "Thumbs Down. Each visit to one of them has a small chance of leading to a cancellation, which "
-                    "depends on the page and on the subscription level (Figure 4). The more often a user visits these "
-                    "pages, the higher their risk. This also explains why paid users churn more, as only they see the "
-                    "Downgrade page.")]),
-         ("cancel_chance.png", "Share of visits immediately followed by a cancellation")], widths=[8.6, 8.4])
-P("Based on this, we added 38 features. The main one is a cancellation risk, defined as the expected number of cancellations per "
-  "day, obtained by multiplying a user's visits to each of the four pages by its chance, estimated only on events "
-  "before the first cutoff. We also measured habits over each user's whole history instead of the last 14 days, such as songs, "
+figures([("text", [("p", "This step produced the largest improvement. With the same XGBoost model and the same "
+                    "validation users, it raised the AUC from 0.725 to 0.765 and balanced accuracy from 0.673 to 0.706, "
+                    "and the public Kaggle score from 0.651 to 0.690. Testing every combination of features was "
+                    "impossible, as 89 candidate features give 2^89^ subsets, and trying many of them on the same "
+                    "validation data would select some by luck. Instead, we first studied how a cancellation happens, "
+                    "then ranked the features by importance, and finally checked every removal on new validation "
+                    "splits.")]),
+         ("cancel_chance.png", "Share of visits immediately followed by a cancellation")], widths=[9.0, 8.0])
+P("Looking at the page visited just before each cancellation revealed a clear pattern. A cancellation only ever "
+  "follows four pages, namely Downgrade, Roll Advert (an advertisement), Settings and Thumbs Down. Each visit to one "
+  "of them has a small chance of leading to a cancellation, which depends on the page and on the subscription level "
+  "(Figure 4). The more often a user visits these pages, the higher their risk. This also explains why paid users "
+  "churn more, as only they see the Downgrade page.")
+P("Based on this, we added 38 features. The main one is a cancellation risk, the expected number of cancellations per day. For "
+  "each user, we count the visits to each of the four pages over their whole history before the cutoff, multiply each "
+  "count by the chance of that page, add the results and divide by the number of days the user has been observed. "
+  "The same risk is also computed over the last 3, 7 and 14 days only. The chances themselves were estimated only on "
+  "events before the first cutoff, so that no label information is used. We also measured habits over each user's whole history instead of the last 14 days, such as songs, "
   "sessions and page visits per day, and thumbs up, thumbs down and advertisements per song, with smoothed versions "
   "for users with few days of history. Finally, we added the share of activity as a paid user, session length and "
   "the time between sessions.")
-P("To reduce the 89 features, we used permutation importance, which measures how much the AUC drops when one feature "
-  "is shuffled. Thirty-one features had no effect, and the 24 most useful ones scored better than all 89. Removing "
-  "each remaining feature in turn showed that two were redundant, leaving 22, mostly new whole-history features. With "
-  "these features, a 14-day window was sufficient, and 13 cutoffs performed better than 7. Finally, test users turned "
-  "out to be slightly more active than training users (16.3% of training users were inactive in the last 14 days, "
-  "against 9.5% in test). We therefore prepared two thresholds. Threshold A was chosen in cross-validation, and threshold B was raised in "
-  "proportion to the higher average score of test users.")
+figures([("text", [("p", "To reduce the 89 features, we used permutation importance, which measures how much the AUC "
+                    "drops when one feature is shuffled. Thirty-one features had no effect, and the 24 most useful ones "
+                    "scored better than all 89. Removing each remaining feature in turn showed that two were redundant, "
+                    "leaving 22, mostly new whole-history features. In the final model, the most important are the "
+                    "share of activity spent as a paid user, the smoothed cancellation risk and the number of "
+                    "advertisements per song (Figure 5). With these features, a 14-day window was sufficient, and 13 "
+                    "cutoffs performed better than 7.")]),
+         ("importance.png", "Permutation importance of the ten most important features in the final model")],
+        widths=[8.6, 8.4])
+P("Finally, test users turned out to be slightly more active than training users (16.3% of training users were "
+  "inactive in the last 14 days, against 9.5% in test). Because the model links activity to churn, it gives test users "
+  "higher scores and flags more of them. This can mean two things. Either test users really churn more, and the "
+  "threshold from cross-validation remains right, or they are simply more active without churning more, and that "
+  "threshold flags too many of them. As the training data cannot tell these apart, we prepared two thresholds. "
+  "Threshold A was chosen in cross-validation, and threshold B was raised in proportion to the higher average score "
+  "of test users.")
+
 
 H("3.5 Hyperparameter Tuning and Final Model Selection", 2)
 P("We tuned XGBoost, LightGBM and CatBoost with Optuna, a library that chooses new settings based on previous trials "
@@ -394,25 +418,25 @@ P("We tuned XGBoost, LightGBM and CatBoost with Optuna, a library that chooses n
   "AUC, and a second one, for XGBoost and LightGBM, directly on balanced accuracy. For logistic regression and Lasso we "
   "tuned the penalty strength.")
 figures([("text", [("p", "All tuned models were then compared on balanced accuracy, on five new validation splits "
-                    f"(Figure 5). LightGBM from the balanced-accuracy search obtained the best average ({final_ba:.4f}) "
+                    f"(Figure 6). LightGBM from the balanced-accuracy search obtained the best average ({final_ba:.4f}) "
                     "and became our final model. The boosting models are close to each other, while the linear models "
                     "are clearly behind. Tuning added only 0.0016 compared with the hand-picked XGBoost of Section 3.4. "
                     "The final model uses 1,768 trees with five leaves each, a learning rate of 0.011, 69% of the rows "
                     "and 71% of the features per tree, and an L2 penalty of 8.5.")]),
          ("final_comparison.png", "Balanced accuracy on five new validation splits. Small dots show each split, large dots the "
-          "mean, and the final model is in red")], widths=[7.6, 9.4])
+          "mean, and the final model is in red")], widths=[7.2, 9.8])
 
 # ====================================================================== 4
 H("4. Results")
-P(f"The hold-out set was scored once, after the final model had been chosen. The model reached a balanced accuracy of "
-  f"{ho['hold-out bal_acc']:.3f} and an AUC of {ho['hold-out AUC']:.3f}, identifying {ho['churners caught']:.0%} of "
-  f"churners and correctly leaving {ho['stayers correct']:.0%} of non-churners alone. This is in line with "
-  f"cross-validation ({ho['CV bal_acc (dev)']:.3f}), so the model generalises to new users. Churners receive clearly "
-  "higher scores, although the two groups overlap (Figure 6). The model relies most on the share of activity spent as a "
-  "paid user, the smoothed cancellation risk and the number of advertisements per song (Figure 7), all built in "
-  "Section 3.4.")
-figures([("final_scores.png", "Predicted probabilities of churners and non-churners (out-of-fold)"),
-         ("importance.png", "Permutation importance of the ten most important features")], widths=[9, 8])
+figures([("text", [("p", f"The hold-out set was scored once, after the final model had been chosen. The model "
+                    f"reached a balanced accuracy of {ho['hold-out bal_acc']:.3f} and an AUC of {ho['hold-out AUC']:.3f}, "
+                    f"correctly classifying {ho['churners caught']:.0%} of churners and {ho['stayers correct']:.0%} of "
+                    f"non-churners. This is in line with cross-validation ({ho['CV bal_acc (dev)']:.3f}), so the model "
+                    "generalises to new users. Figure 7 shows the predicted probabilities in cross-validation. Half of "
+                    "the non-churners receive a score below 3%, while half of the churners score above 9%. Above the "
+                    "threshold of 0.055 lie 70% of churners but also 30% of non-churners, because many churners "
+                    "behave like non-churners until the day they cancel.")]),
+         ("final_scores.png", "Predicted probabilities of churners and non-churners (out-of-fold)")], widths=[8.4, 8.6])
 P("For the submission, the final model was retrained on all 200,701 rows. Threshold A (0.051) flags 44% of test users "
   "and threshold B (0.066) flags 34%, with public scores of 0.690 and 0.689. Table 4 summarises the progress.", keep=True)
 table(["step", "model", "CV AUC", "CV balanced acc.", "Kaggle public"],
@@ -436,17 +460,12 @@ P("The decisive step of this project was understanding how a cancellation happen
 # ====================================================================== references
 H("References")
 for ref in [
-    "Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter "
-    "optimization framework. Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining.",
-    "Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. Proceedings of the 22nd ACM SIGKDD "
-    "International Conference on Knowledge Discovery and Data Mining.",
-    "Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A highly efficient "
-    "gradient boosting decision tree. Advances in Neural Information Processing Systems 30.",
-    "Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine Learning Research, 12, 2825–2830.",
+    "Anthropic. (2026). Claude (Opus 5.5) [Large language model]. https://claude.ai",
 ]:
     q = P(ref, size=10, after=2)
     q.paragraph_format.left_indent = Cm(0.8); q.paragraph_format.first_line_indent = Cm(-0.8)
-P("Claude (Anthropic) was used to assist with coding and with editing this report.", size=10, after=0)
+P("Claude (Anthropic) was used to assist with coding. The authors guided the process, made the decisions and "
+  "understand the methods used.", size=10, after=0)
 
-doc.save("report/report.docx")
-print("saved report/report.docx")
+doc.save("report/report_generated.docx")
+print("saved report/report_generated.docx")

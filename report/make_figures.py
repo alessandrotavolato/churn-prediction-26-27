@@ -11,7 +11,7 @@ import matplotlib.dates as mdates
 
 BLUE, ORANGE, RED, GREY, INK, INK2 = "#257de0", "#f47230", "#ec4647", "#b5b5b5", "#191919", "#666666"
 plt.rcParams.update({
-    "font.family": "Helvetica Neue", "font.size": 9, "axes.titlesize": 10, "axes.titleweight": "bold",
+    "font.family": "Helvetica Neue", "font.size": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5, "axes.titlesize": 10, "axes.titleweight": "bold",
     "axes.titlelocation": "left", "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
     "axes.edgecolor": "#cccccc", "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": "#ececec", "grid.linewidth": 0.6, "axes.axisbelow": True,
@@ -41,12 +41,12 @@ def page_ratio():
     share = pd.crosstab(t["userId"], t["page"], normalize="index").drop(columns=["Cancel", "Cancellation Confirmation"])
     is_ch = share.index.isin(churners)
     ratio = (share[is_ch].mean() / share[~is_ch].mean()).sort_values()
-    fig, ax = plt.subplots(figsize=(4.4, 3.4))
+    fig, ax = plt.subplots(figsize=(3.45, 2.75))
     colors = [BLUE if v > 1.1 else GREY for v in ratio.values]
     ax.barh(ratio.index, ratio.values - 1, left=1, color=colors, height=0.7)
     ax.axvline(1, color=INK2, lw=0.8)
     ax.set_xlim(0.75, 1.65)
-    ax.set_xlabel("share of a page in churners' activity ÷ in stayers'")
+    ax.set_xlabel("churners' share ÷ non-churners' share")
     ax.tick_params(axis="y", length=0)
     ax.grid(axis="y", visible=False)
     save(fig, "page_ratio")
@@ -57,7 +57,7 @@ def snapshot_timeline():
     from src.features import default_cutoffs
     cuts = default_cutoffs(n=13, every_days=2)
     start, test = pd.Timestamp("2018-10-01"), pd.Timestamp("2018-11-20")
-    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    fig, ax = plt.subplots(figsize=(5.9, 2.5))
     rows = [0, 6, 12]                      # show 3 of the 13 cutoffs in full
     for k, i in enumerate(rows):
         c = cuts[i]; y = 2 - k
@@ -83,7 +83,7 @@ def snapshot_timeline():
     ax.legend(handles=[Patch(color="#cfe2f8", label="whole history (features)"), Patch(color=BLUE, label="last 14 days (features)"),
                        Patch(color=ORANGE, label="next 10 days (label: cancels?)"),
                        Patch(facecolor="none", edgecolor=ORANGE, hatch="///", label="unknown: what Kaggle scores")],
-              loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=4, fontsize=7.5, handlelength=1.4)
+              loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=7.5, handlelength=1.4)
     save(fig, "snapshot_timeline")
 
 # ---------------------------------------------------------------- models
@@ -91,7 +91,7 @@ def model_heatmap():
     d = pd.read_csv("results/04_feature_sets.csv")
     m = d.groupby(["model", "feature_set"])["auc"].max().unstack()[["all", "14d only", "no rates", "top 20"]]
     m = m.loc[m["all"].sort_values(ascending=False).index]
-    fig, ax = plt.subplots(figsize=(4.6, 3.3))
+    fig, ax = plt.subplots(figsize=(4.7, 2.7))
     im = ax.imshow(m.values, cmap="Blues", vmin=0.68, vmax=0.74, aspect="auto")
     for i in range(m.shape[0]):
         for j in range(m.shape[1]):
@@ -110,12 +110,12 @@ def cancel_chance():
     ch = (nxt == "Cancel").groupby([t["page"].astype(str), t["level"].astype(str)]).mean()
     ch = ch[ch > 0].sort_values()
     labels = [f"{p} ({l})" for p, l in ch.index]
-    fig, ax = plt.subplots(figsize=(4.4, 2.5))
+    fig, ax = plt.subplots(figsize=(3.05, 2.0))
     ax.barh(labels, ch.values * 100, color=BLUE, height=0.65)
     for y, v in enumerate(ch.values * 100):
-        ax.text(v + 0.03, y, f"{v:.2f}%", va="center", fontsize=7.5, color=INK)
+        ax.text(v + 0.03, y, f"{v:.2f}%", va="center", fontsize=7, color=INK)
     ax.set_xlim(0, 2.5)
-    ax.set_xlabel("% of visits immediately followed by Cancel")
+    ax.set_xlabel("% of visits followed by Cancel")
     ax.tick_params(axis="y", length=0); ax.grid(axis="y", visible=False)
     save(fig, "cancel_chance")
     return ch
@@ -127,15 +127,15 @@ def final_comparison():
     col = "bal_acc (honest threshold)"
     order = d.groupby("model")[col].mean().sort_values()
     final = json.load(open("results/06_final_choice.json"))["final_model"]
-    fig, ax = plt.subplots(figsize=(5.4, 2.9))
+    fig, ax = plt.subplots(figsize=(3.75, 2.5))
     for j, m in enumerate(order.index):
         v = d.loc[d["model"] == m, col]
         ax.scatter(v, [j] * len(v), s=12, color=GREY, zorder=2)
         ax.scatter(v.mean(), j, s=55, color=RED if m == final else BLUE, zorder=3, edgecolor="white", lw=1)
-        ax.text(0.6995, j, f"{v.mean():.4f}", va="center", fontsize=7.5, color=INK)
+        ax.text(0.6995, j, f"{v.mean():.4f}", va="center", fontsize=7, color=INK)
     ax.set_yticks(range(len(order)), order.index); ax.tick_params(axis="y", length=0)
     ax.set_xlim(0.6875, 0.7012)
-    ax.set_xlabel("balanced accuracy, honest threshold (small dots: 5 CV splits, large: mean)")
+    ax.set_xlabel("balanced accuracy (honest threshold)")
     ax.grid(axis="y", visible=False)
     save(fig, "final_comparison")
 
@@ -155,13 +155,13 @@ def final_scores():
         oof[va] = m.fit(dev[feats].iloc[tr], y[tr]).predict_proba(dev[feats].iloc[va])[:, 1]
     thr, ba = best_threshold(y, oof)
     bins = np.logspace(np.log10(oof.min()), np.log10(oof.max()), 55)
-    fig, ax = plt.subplots(figsize=(5.0, 2.5))
-    ax.hist(oof[y == 0], bins=bins, density=True, alpha=0.55, color=ORANGE, label="stayed")
-    ax.hist(oof[y == 1], bins=bins, density=True, alpha=0.55, color=BLUE, label="churned")
+    fig, ax = plt.subplots(figsize=(3.3, 2.3))
+    ax.hist(oof[y == 0], bins=bins, weights=np.full((y == 0).sum(), 100 / (y == 0).sum()), alpha=0.55, color=ORANGE, label="stayed")
+    ax.hist(oof[y == 1], bins=bins, weights=np.full((y == 1).sum(), 100 / (y == 1).sum()), alpha=0.55, color=BLUE, label="churned")
     ax.axvline(thr, color=INK, lw=1, ls="--")
-    ax.text(thr * 1.08, ax.get_ylim()[1] * 0.92, f"threshold {thr:.3f}", fontsize=7.5, color=INK)
-    ax.set_xscale("log"); ax.set_yticks([])
-    ax.set_xlabel("predicted churn probability (out-of-fold, log scale)")
+    ax.text(thr * 0.93, ax.get_ylim()[1] * 0.95, f"threshold {thr:.3f}", fontsize=7.5, color=INK, ha="right")
+    ax.set_xscale("log"); ax.set_ylabel("% of the group")
+    ax.set_xlabel("predicted churn probability (log scale)")
     ax.legend(loc="upper left", fontsize=7.5)
     save(fig, "final_scores")
     print(f"thr {thr:.4f} ba {ba:.4f} caught {(oof[y==1]>=thr).mean():.3f} stayers {(oof[y==0]<thr).mean():.3f}")
@@ -169,10 +169,10 @@ def final_scores():
 def importance():
     imp = pd.read_csv("results/07_permutation_importance.csv", index_col=0)
     top = imp.head(10).iloc[::-1]
-    fig, ax = plt.subplots(figsize=(4.4, 2.9))
+    fig, ax = plt.subplots(figsize=(3.2, 2.4))
     ax.barh(top.index, top["AUC drop"] * 1000, xerr=top["std over folds"] * 1000, color=BLUE, height=0.65,
             error_kw=dict(ecolor=INK2, lw=0.8))
-    ax.set_xlabel("AUC drop when the feature is shuffled (×1000)")
+    ax.set_xlabel("AUC drop when shuffled (×1000)")
     ax.tick_params(axis="y", length=0); ax.grid(axis="y", visible=False)
     save(fig, "importance")
 
