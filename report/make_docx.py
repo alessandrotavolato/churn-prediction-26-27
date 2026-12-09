@@ -245,9 +245,7 @@ P("This report predicts which users of a music-streaming service will cancel the
   "and predictions are scored with balanced accuracy. Since the training data contains no labels for this period, we "
   "built a labelled dataset by replaying the task at 13 earlier dates. Our final model is a LightGBM classifier on 22 "
   f"features, tuned and selected on balanced accuracy. It reaches 0.700 in cross-validation, {ho['hold-out bal_acc']:.3f} "
-  "on a hold-out set of unseen users and 0.690 on the public Kaggle leaderboard. The largest improvement came from the "
-  "features. A cancellation can only follow four pages of the app, and features built on this mechanism raised "
-  "balanced accuracy by about 0.03.")
+  "on a hold-out set of unseen users and 0.690 on the public Kaggle leaderboard.")
 
 # ====================================================================== 1
 H("1. Introduction")
