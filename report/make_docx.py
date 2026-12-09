@@ -28,6 +28,7 @@ for sty in ("List Bullet",):
     doc.styles[sty].font.name = FONT
 st.paragraph_format.space_after = Pt(4)
 st.paragraph_format.line_spacing = 1.08
+st.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY      # text straight on both sides
 for name, size, before in [("Title", 20, 0), ("Heading 1", 14, 12), ("Heading 2", 11.5, 8)]:
     s = doc.styles[name]
     s.font.name, s.font.size, s.font.bold, s.font.color.rgb = FONT, Pt(size), True, INK
@@ -126,7 +127,7 @@ def table(header, rows, widths, mono=False, bold_last=False, num_cols=(), captio
     """Styled like a pandas DataFrame in a notebook: bold index column, line under the header,
     light grey stripes on every other row, cells right-aligned."""
     if caption:
-        P(num("Table", caption), size=9.5, color=INK, after=2, keep=True)
+        P(num("Table", caption), size=9.5, color=INK, after=2, keep=True).alignment = WD_ALIGN_PARAGRAPH.LEFT
     header = [""] + list(header)
     rows = [["…" if r[0] == "…" else str(i)] + (["" for _ in r] if r[0] == "…" else list(r)) for i, r in enumerate(rows)]
     widths = [0.6] + [w * (sum(widths) - 0.6) / sum(widths) for w in widths]
@@ -173,7 +174,7 @@ def figures(items, widths=None):
         if it[0].endswith(".png"):
             if it[1]:                                  # caption above the graph
                 runs(p, num("Figure", it[1]), size=9.5, color=INK)
-                p.paragraph_format.space_after = Pt(2)
+                p.paragraph_format.space_after = Pt(2); p.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 p = c.add_paragraph()
             p.add_run().add_picture(FIG + it[0], width=Cm(widths[j] - 0.3))
         else:                                          # text cell
@@ -193,7 +194,7 @@ def figures(items, widths=None):
 
 
 def figure(img, caption, width=17):
-    P(num("Figure", caption), size=9.5, color=INK, after=2, keep=True)   # caption above the graph
+    P(num("Figure", caption), size=9.5, color=INK, after=2, keep=True).alignment = WD_ALIGN_PARAGRAPH.LEFT
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(FIG + img, width=Cm(width))
     p.paragraph_format.space_after = Pt(6)
@@ -287,9 +288,9 @@ table(["column", "missing in train", "missing in test", "reason"],
       [["song, artist, length", "18.3%", "30.3%", "event is not a song"],
        ["gender, names, location, device", "0%", "14.9%", "logged-out events of the anonymous visitor id"]],
       [5.0, 3.0, 3.0, 6.0], num_cols=(1, 2), caption="Missing values", size=9.5)
-P("Among users still subscribed at a given date, between 4.3% and 5.8% cancel in the following 10 days, so positives "
-  "represent about 5% of cases.")
-figures([("text", [("p", "Churners also behave differently (Figure 1). They visit the Downgrade page, give thumbs down, "
+figures([("text", [("p", "Among users still subscribed at a given date, between 4.3% and 5.8% cancel in the following "
+                    "10 days, so positives represent about 5% of cases."),
+                   ("p", "Churners also behave differently (Figure 1). They visit the Downgrade page, give thumbs down, "
                     "receive advertisements and open the settings more often, and give fewer thumbs up. These pages "
                     "come back in Section 3.4, where they turn out to be the only ones that lead to a cancellation.")]),
          ("page_ratio.png", "Share of each page in churners' activity divided by its share in non-churners' activity")],
