@@ -223,6 +223,19 @@ def centered(text, size, color=INK, after=0, bold=False, italic=False, before=0)
 sec.header_distance = Cm(0.8)
 hp = sec.header.paragraphs[0]; hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
 hp.add_run().add_picture(FIG + "logo_polytechnique.png", height=Cm(1.7))
+# title page: same logo, no page number; numbering starts at 1 on the first page after it
+sec.different_first_page_header_footer = True
+fp = sec.first_page_header.paragraphs[0]; fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+fp.add_run().add_picture(FIG + "logo_polytechnique.png", height=Cm(1.7))
+pg = OxmlElement("w:pgNumType"); pg.set(qn("w:start"), "0"); sec._sectPr.append(pg)
+# page number bottom right
+fq = sec.footer.paragraphs[0]; fq.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
+    r = fq.add_run(); r.font.size = Pt(10)
+    if kind:
+        fc = OxmlElement("w:fldChar"); fc.set(qn("w:fldCharType"), kind); r._r.append(fc)
+    else:
+        it = OxmlElement("w:instrText"); it.set(qn("xml:space"), "preserve"); it.text = text; r._r.append(it)
 for _ in range(5):
     doc.add_paragraph()
 centered("Predicting Customer Churn of a Music-Streaming Service", 20, bold=True, after=10)
@@ -311,7 +324,7 @@ P("With the 13 cutoffs, the final training set has 200,701 rows from 17,221 user
   "active days over 3, 7 and 14 days, visits to each page, rates per song (thumbs up, thumbs down, advertisements), days "
   "since the last event, subscription level, account age, gender and device. We checked that no information leaks "
   "from the future, since the features are unchanged when all events after the cutoff are deleted. Table 3 shows a few "
-  "rows with some of the final features.", keep=True)
+  "rows with some of the final features.")
 table(["userId", "cutoff", "risk_all_smooth", "paid_share_all", "ads_per_song_smooth", "is_paid", "label"],
       [["1000025", "2018-10-17", "0.018", "0.963", "0.004", "1", "1"],
        ["1000035", "2018-10-17", "0.004", "0.091", "0.030", "1", "0"],
