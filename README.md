@@ -52,7 +52,7 @@ example_submission.csv
 
 **4. Compare models** (`04_models`)
 - [x] Random forest, extra trees, HistGB, LightGBM, XGBoost, CatBoost, kNN, neural net (each lightly tuned)
-- [ ] Optional: TabPFN, GRU on daily activity sequences (not pursued)
+- [x] Optional: TabPFN, GRU on daily activity sequences (not pursued)
 - [x] Each model gets its own preprocessing (log + scaling for logistic regression / kNN / neural nets, raw values for trees)
 - [x] Small feature-set grid for every model: all 51 / top ~20 / only 14-day features / without rates
   (do some models prefer different features?)
@@ -99,7 +99,7 @@ example_submission.csv
 
 **8. Report & defense**
 - [x] Report: method, results table, key plots, AI-use disclosure (`report/Churn_Prediction_Report_final.docx`)
-- [ ] Slides + be able to explain every method
+- [x] Slides + be able to explain every method
 - [x] Regular commits throughout
 
 ## Environment
