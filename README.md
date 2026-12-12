@@ -1,112 +1,97 @@
 # Churn Prediction – Kaggle Final Project
 
+**Authors:** Rita Najeddine, Alessandro Tavolato
+**Course:** Python for Data Science · X-HEC, Data Science and AI for Business
+**Report:** [`report/Report_NAJEDDINE_Rita Najeddine_TAVOLATO_Alessandro.pdf`](report/Report_NAJEDDINE_Rita%20Najeddine_TAVOLATO_Alessandro.pdf)
+
 Predict which users of a music streaming service will **churn** (visit `Cancellation Confirmation`)
-in the **10 days following the cutoff of 2018-11-20**, from their event logs (2018-10-01 → 2018-11-20).
+in the **10 days following 2018-11-20**, from their event logs (2018-10-01 → 2018-11-20).
 
 - Evaluation metric: **balanced accuracy** (0/1 predictions, one row per test user)
 - Train: 17.5M events, 19,140 users · Test: 4.4M events, 2,904 users (different users)
 
-## Data
-The data files are **not** in the repo (too large). Download them from the Kaggle competition page and put them
-in the project root:
-```
-train.parquet
-test.parquet
-example_submission.csv
-```
+## Results
+Final model: **LightGBM on 22 features**, trained on snapshots at 13 cutoffs, tuned on balanced accuracy.
+
+| | Balanced accuracy |
+|---|---|
+| Cross-validation (by user) | 0.700 |
+| Hold-out (2,292 unseen users, scored once) | 0.721 (AUC 0.768) |
+| Kaggle public leaderboard | 0.690 |
+| Kaggle private leaderboard | **0.650 (24th place)** |
+
+| Step | Model | CV AUC | CV bal. acc. | Kaggle public | Kaggle private |
+|---|---|---|---|---|---|
+| Baseline | logistic regression, 51 features | 0.722 | 0.670 | 0.639 | 0.598 |
+| Model family | XGBoost, 51 features, 7 cutoffs | 0.734 | 0.678 | 0.651 | 0.599 |
+| Features | XGBoost, 22 features, 13 cutoffs | 0.760 | 0.697 | 0.690 / 0.698 | 0.651 / 0.653 |
+| Tuning (final) | LightGBM, 22 features | 0.763 | 0.700 | 0.690 / 0.689 | 0.650 / 0.637 |
+
+Kaggle scores are for thresholds A / B (see step 7). Every submission dropped by about 0.04 from public to private,
+so the gap reflects noise between the two halves of the test set (≈ 145 churners in total) rather than overfitting.
+
+## Approach
+**1. Explore the data** (`01_data_exploration`): columns, activity over time, churn statistics,
+churners vs non-churners. Churners visit Downgrade, Thumbs Down, ads and Settings more often.
+
+**2. Build the dataset** (`src/features.py`, `02_build_dataset`): the training data has no labels after 11-20, so the
+task is replayed at earlier cutoffs. At each cutoff: users still subscribed, features from past events only, label =
+churn in the next 10 days. First version: 7 cutoffs, 51 features over 3 / 7 / 14-day windows, leakage check.
+
+**3. Validation and baselines** (`03_baselines`): hold-out of 15% of users (cutoff 11-10, 99 churners), scored only
+once at the end; every other decision by cross-validation split by user. One `evaluate()` function (balanced accuracy
++ AUC), 0/1 threshold tuned on validation predictions. Simple rules reach ≈ 0.64 (≥ 3 thumbs down → churn), logistic
+regression with class weights 0.670 (AUC 0.722). First submission: public 0.639 (anonymous id `1261737` → 0).
+
+**4. Compare models** (`04_models`): 9 model families (logistic regression, kNN, neural net, random forest, extra
+trees, HistGB, LightGBM, XGBoost, CatBoost), each lightly tuned with its own preprocessing (log + scaling for linear
+models / kNN / neural net), on four feature sets (all 51 / top 20 / 14-day only / without rates). Gradient boosting
+is best: XGBoost CV AUC 0.734, balanced accuracy 0.678, public 0.651.
+
+**5. Improve the features** (`05_features`), the largest gain:
+- Train/test shift is mild (adversarial AUC 0.59) but test users are more active → two thresholds submitted from
+  here on: A chosen in cross-validation, B raised in proportion to the higher test scores
+- "Cancel" only ever follows Downgrade, Roll Advert, Settings or Thumbs Down, each visit with a small chance
+  depending on the page and level → new feature: expected cancellations per day ("cancel risk")
+- Habits over each user's whole history (songs, sessions, thumbs and ads per day / per song, smoothed), paid share,
+  session length → 89 features
+- Selection: permutation importance and SHAP (31 of 89 useless, best 24 beat all 89), then drop-one and add-back
+  tests with fake "shadow" features → **22 final features**
+- Window 7 / 14 / 21 / 28 days no longer matters once history features exist (kept 14); cutoffs 1 / 3 / 7 / 13 / 25
+  and recency weighting compared → 13 cutoffs every 2 days, no weighting
+- Same model and validation rows: AUC 0.725 → **0.765**, balanced accuracy 0.673 → **0.706**, public 0.651 → 0.690
+
+**6. Tune and choose the final model** (`06_tuning`): Optuna searches for XGBoost, LightGBM and CatBoost (≈ 1,100
+trials in total, first scored on AUC, then on balanced accuracy for XGBoost and LightGBM); penalty C tuned for logistic
+regression and Lasso. Final comparison on 5 new validation splits: **LightGBM 0.6976** > XGBoost 0.6969 > CatBoost
+0.6956 ≫ linear models ≈ 0.690. Tuning adds +0.0016 over the hand-picked XGBoost of step 5. An ensemble was also
+tried (better AUC, not better balanced accuracy; Kaggle public 0.690 / 0.689) and not kept.
+
+**7. Final submission** (`07_final_submission`): final model fixed **before** the hold-out. Hold-out balanced accuracy
+**0.721** (AUC 0.768, CV predicted 0.699) → no overfitting. Check of the threshold B assumption: scores rank users
+correctly but run ≈ 16% high in the most recent period → mild support for B, so both kept. Retrained on all 200,701 rows; threshold A = 0.051 flags
+44% of test users, B = 0.066 flags 34%. Both selected on Kaggle: public 0.690 / 0.689, private **0.650** / 0.637,
+so threshold A was the better choice. An earlier version of the final model scored 0.698 / 0.692 public; the two
+versions differ on only 2–3% of test users.
 
 ## Project structure
 | File | Content |
 |---|---|
-| `01_data_exploration.ipynb` | Data exploration: columns explained, activity over time, churn statistics, churners vs non-churners |
-| `02_build_dataset.ipynb` | Builds the modelling tables: labelled snapshots at 7 cutoffs (train) + test features, sanity checks |
-| `03_baselines.ipynb` | Validation setup (hold-out + CV by user), balanced accuracy & threshold, simple rules, logistic regression, first submission |
-| `04_models.ipynb` | Model comparison: 9 model families, light tuning, feature-set grid, paired fold-by-fold comparison |
-| `05_features.ipynb` | Feature improvement: train/test shift, cancel mechanism, new features, importance & SHAP, window / cutoff experiments, selection |
-| `06_tuning.ipynb` | Tuning: Optuna search (AUC) for XGBoost / LightGBM / CatBoost, logistic & Lasso (C), balanced-accuracy search, final comparison on balanced accuracy → final model |
-| `07_final_submission.ipynb` | Final model, one hold-out check, thresholds A/B on all data, final Kaggle files, project summary |
-| `src/features.py` | Shared code: loading, labels, feature engineering (`build_features`, cancel-risk & history features), train/test set builders |
-| `src/modeling.py` | Shared code: hold-out split, cross-validation by user, threshold tuning, `evaluate()`, submission file |
-| `data/` | Not in git, generated by notebooks 02 and 05: `train_features*.parquet`, `test_features*.parquet` (05: `_final`). In git: `optuna_06.db`, the stored Optuna searches of notebook 06 (≈ 8 h of computing; re-running 06 just loads them) |
-| `results/` | Results tables (one CSV per notebook) |
+| `01_data_exploration.ipynb` … `07_final_submission.ipynb` | One notebook per step above, run in order |
+| `src/features.py` | Loading, labels, feature engineering (`build_features`, cancel-risk and history features), train/test set builders |
+| `src/modeling.py` | Hold-out split, cross-validation by user, threshold tuning, `evaluate()`, submission file |
+| `data/` | Generated by notebooks 02 and 05 (not in git), except `optuna_06.db`: the stored Optuna searches of notebook 06 |
+| `results/` | Results tables (one CSV / JSON per notebook) |
 | `submissions/` | Files submitted to Kaggle |
-| `report/` | Final report `Churn_Prediction_Report_final.docx`. Its figures (`figures/`) are generated from the data and `results/` by `make_figures.py`, run from the project root |
+| `report/` | Final report (PDF); `figures/` generated from the data and `results/` by `make_figures.py` |
 
-
-
-## Roadmap
-**1. Explore the data** (`01_data_exploration`)
-- [x] Columns explained, activity over time, churn statistics, churners vs non-churners
-
-**2. Build the dataset** (`src/features.py`, `02_build_dataset`)
-- [x] Snapshots at 7 cutoffs + labels (churn in the next 10 days)
-- [x] 51 features over fixed 3 / 7 / 14-day windows, leakage check
-
-**3. Baselines** (`03_baselines`)
-- [x] Validation setup: cross-validation split by user + hold-out (15% of users, cutoff 11-10)
-- [x] One `evaluate()` function (balanced accuracy + AUC) and a results table
-- [x] Simple rules to beat ("all 0", "≥ 3 thumbs down → 1", "recently active → 1"): best ≈ 0.64 balanced accuracy
-- [x] Logistic regression with class weights: ≈ 0.67 balanced accuracy, AUC ≈ 0.72 (CV)
-- [x] Tune the 0/1 threshold for balanced accuracy
-- [x] First Kaggle submission (anonymous id `1261737` → 0): public score 0.639
-
-**4. Compare models** (`04_models`)
-- [x] Random forest, extra trees, HistGB, LightGBM, XGBoost, CatBoost, kNN, neural net (each lightly tuned)
-- [x] Optional: TabPFN, GRU on daily activity sequences (not pursued)
-- [x] Each model gets its own preprocessing (log + scaling for logistic regression / kNN / neural nets, raw values for trees)
-- [x] Small feature-set grid for every model: all 51 / top ~20 / only 14-day features / without rates
-  (do some models prefer different features?)
-- [x] Compare in the results table (AUC + balanced accuracy): gradient boosting best, CV AUC ≈ 0.734, balanced accuracy ≈ 0.678 (XGBoost public score 0.651)
-
-**5. Improve the features** (`05_features`)
-- [x] 5a. Train/test shift: mild (adversarial AUC 0.59), test users more active;
-  Kaggle: threshold A (CV) 0.690, B (adjusted for the shift) 0.698 → difference within noise, keep both for the final
-- [x] 5b. Discovery: "Cancel" only follows Downgrade / ads / Settings / Thumbs Down, each visit with a small chance
-- [x] 5c. New features: expected cancels per day ("cancel risk") + user habits over the whole history → +0.025 AUC
-- [x] 5d. Feature importance: permutation importance (whole-history features dominate, 31 of 89 useless)
-- [x] 5e. Window 7 / 14 / 21 / 28 days: irrelevant once history features exist → keep 14
-- [x] 5f. Cutoffs 1 / 3 / 7 / 13 / 25, recency weighting → 13 cutoffs every 2 days, no weighting
-- [x] 5g. Feature selection: 24 features (better than 89)
-- [x] 5h. Final dataset, total gain, model ranking (XGBoost ≈ CatBoost best, logistic regression close behind), SHAP
-- [x] 5i. Drop-one re-check (remove each feature, retrain), group check, add-one-back with fake "shadow" features:
-  nothing to remove or add (fake features "help" as much as the removed real ones) → **22 final features, frozen**
-  (no more selection rounds; only the hold-out can reopen it)
-- Result (same validation rows): AUC 0.725 → **0.765**, balanced accuracy 0.673 → **0.706**
-
-**6. Tune the models and choose the final one** (`06_tuning`)
-- [x] First hyperparameter search scored on **AUC** (Optuna, ~580 trials over 4.5 h, wide ranges, pruning) on XGBoost /
-  LightGBM / CatBoost; edge test of the ranges; plots of the validation score vs each setting
-- [x] Logistic regression and Lasso (all 89 features): penalty C tuned on a grid
-- [x] Second search directly on **balanced accuracy** (honest threshold, 2 CV splits) for XGBoost and LightGBM
-- [x] Final comparison of the 7 tuned models on **balanced accuracy** (5 new CV splits, honest threshold):
-  **LightGBM 0.6976** > XGBoost 0.6969 (both from the balanced-accuracy search) > XGBoost / LightGBM (AUC search) 0.6966
-  > CatBoost 0.6956 ≫ linear models ≈ 0.690 → final model; +0.0016 vs the hand-picked XGBoost of notebook 05
-- [x] Also tried, not kept: an ensemble (better AUC, not better balanced accuracy); its files
-  `submissions/06_threshold_A/B.csv` scored 0.690 / 0.689 on Kaggle
-
-**7. Final submission** (`07_final_submission`)
-- [x] Final model fixed **before** the hold-out: LightGBM from the balanced-accuracy search (notebook 06, section 7)
-- [x] One honest check on the hold-out: balanced accuracy **0.721** (AUC 0.768; CV predicted 0.699) → no overfitting
-- [x] Threshold B assumption checked: scores rank correctly, run ≈ 16% high in the most recent period → mild support
-  for a higher threshold; keep both A and B
-- [x] Retrain on all training data; thresholds A = 0.051 (44% of test flagged), B = 0.066 (34%);
-  files `submissions/07_final_threshold_A.csv` / `_B.csv`, checked (ids, order, 0/1, anonymous id = 0)
-- [x] Uploaded and selected as the 2 final Kaggle submissions: public A **0.690**, B **0.689** (earlier version of
-  the final model: 0.698 / 0.692; the two versions differ on only 2–3% of test users → within public-score noise)
-- [x] Private leaderboard: A **0.650**, B 0.637 → threshold A was the better choice, **24th place**.
-  Every submission dropped ≈ 0.04 from public to private (e.g. first XGBoost 0.651 → 0.599), so the gap is noise
-  between the two halves of the test set (≈ 145 churners in total), not overfitting of the final model
-
-**8. Report & defense**
-- [x] Report: method, results table, key plots, AI-use disclosure (`report/Churn_Prediction_Report_final.docx`)
-- [x] Slides + be able to explain every method
-- [x] Regular commits throughout
-
-## Environment
-Python 3.12 with `pandas`, `pyarrow`, `numpy`, `scipy`, `matplotlib`, `seaborn`, `scikit-learn`, `xgboost`, `lightgbm`, `catboost`, `shap`.
-
-Run the notebooks from the project root, in order (01 → 02 → ...).
+## How to run
+1. Download `train.parquet`, `test.parquet` and `example_submission.csv` from the Kaggle competition page and put them
+   in the project root (not in the repo, too large).
+2. Install the environment (Python 3.12): `pip install -r requirements.txt`
+3. Run the notebooks from the project root, in order (01 → 07). Notebook 06 loads the stored Optuna searches from
+   `data/optuna_06.db` instead of re-running them (≈ 8 h of computing).
 
 ## Use of AI
 AI assistants (Claude) were used to help with code and explanations. All methods are understood and explained
-by the authors; details are disclosed in the report and slides.
+by the authors; details are disclosed in the report.

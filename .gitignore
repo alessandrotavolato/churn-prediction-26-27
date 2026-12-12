@@ -19,3 +19,6 @@ catboost_info/
 
 # Word lock files
 ~$*
+
+# Word source of the report (only the PDF is published)
+report/*.docx
