@@ -21,4 +21,4 @@ catboost_info/
 ~$*
 
 # Word source of the report (only the PDF is published)
-report/*.docx
+report_and_presentation/*.docx

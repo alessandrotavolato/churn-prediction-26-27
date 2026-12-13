@@ -2,7 +2,8 @@
 
 **Authors:** Rita Najeddine, Alessandro Tavolato
 **Course:** Python for Data Science · X-HEC, Data Science and AI for Business
-**Report:** [`report/Report_NAJEDDINE_Rita Najeddine_TAVOLATO_Alessandro.pdf`](report/Report_NAJEDDINE_Rita%20Najeddine_TAVOLATO_Alessandro.pdf)
+**Report:** [`report_and_presentation/Report_NAJEDDINE_Rita Najeddine_TAVOLATO_Alessandro.pdf`](report_and_presentation/Report_NAJEDDINE_Rita%20Najeddine_TAVOLATO_Alessandro.pdf)  
+**Presentation:** [`report_and_presentation/Presentation_NAJEDDINE_Rita Najeddine_TAVOLATO_Alessandro.pptx`](report_and_presentation/Presentation_NAJEDDINE_Rita%20Najeddine_TAVOLATO_Alessandro.pptx)
 
 Predict which users of a music streaming service will **churn** (visit `Cancellation Confirmation`) in the
 **10 days after 2018-11-20**, from their event logs (2018-10-01 → 2018-11-20). Metric: **balanced accuracy**.
@@ -47,7 +48,7 @@ which points to noise (≈ 145 churners in the whole test set) rather than overf
 | `src/` | Shared code: feature engineering (`features.py`), validation, thresholds and submissions (`modeling.py`) |
 | `data/` | Generated tables (not in git), except `optuna_06.db`: the stored searches of notebook 06 |
 | `results/`, `submissions/` | Results tables per notebook, files submitted to Kaggle |
-| `report/` | Final report (PDF) and `make_figures.py`, which generates its figures |
+| `report_and_presentation/` | Final report (PDF) and presentation slides (PPTX) |
 
 ## How to run
 1. Put `train.parquet`, `test.parquet` and `example_submission.csv` from Kaggle in the project root (too large for git).
