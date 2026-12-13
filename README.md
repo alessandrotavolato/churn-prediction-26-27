@@ -55,5 +55,9 @@ which points to noise (≈ 145 churners in the whole test set) rather than overf
 3. Run the notebooks in order from the project root. Notebook 06 loads the stored searches instead of re-running
    them (≈ 8 h).
 
-## Use of AI
-Claude was used to help with code and explanations. All methods are understood and explained by the authors.
+## Disclaimer: use of AI and commit history
+- **Use of AI.** Claude was used to help with the code, which allowed us to go deeper, experiment and learn in areas
+  we would not have explored otherwise. Its outputs were reviewed by both of us, questioned further, and documented
+  in the notebooks, which we both reviewed continuously.
+- **Commits.** All commits come from Alessandro because we worked together on his laptop, going through the project
+  in sequential order, and shared the work equally.
